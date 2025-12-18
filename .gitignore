@@ -1,0 +1,22 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+
+# YOLO outputs
+runs/
+results/
+
+# Model weights (large files)
+models/pretrained/*.pt
+models/trained/*.pt
+
+# VS Code
+.vscode/
+
+# OS files
+Thumbs.db
+.DS_Store
