@@ -12,8 +12,15 @@ class VideoPlayer:
         self.enable_detect = False
         self.enable_enhance = False
 
-    def load(self, path):
-        self.cap = cv2.VideoCapture(path)
+    def load_video(self, path):
+        self._open_capture(cv2.VideoCapture(path))
+
+    def load_camera(self, cam_id=0):
+        self._open_capture(cv2.VideoCapture(cam_id))
+
+    def _open_capture(self, cap):
+        self.stop()
+        self.cap = cap
         self.enable_detect = False
         self.enable_enhance = False
         self.timer.start(30, self.gui)

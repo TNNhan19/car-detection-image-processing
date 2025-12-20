@@ -58,15 +58,17 @@ class CarDetectionApp(QWidget):
 
         load_img_btn = QPushButton("Load Image")
         load_video_btn = QPushButton("Load Video")
+        open_cam_btn = QPushButton("Open Camera")
         detect_btn = QPushButton("Detect Car (YOLO)")
         enhance_btn = QPushButton("Apply Image Enhancement")
         clear_btn = QPushButton("Clear")
 
-        for btn in (load_img_btn, load_video_btn, detect_btn, enhance_btn, clear_btn):
+        for btn in (load_img_btn, load_video_btn, open_cam_btn, detect_btn, enhance_btn, clear_btn):
             btn.setFixedHeight(40)
             btn.setStyleSheet("background:#3498db;color:white;border-radius:6px;")
 
         load_video_btn.setStyleSheet("background:#1abc9c;color:white;border-radius:6px;")
+        open_cam_btn.setStyleSheet("background:#9b59b6;color:white;border-radius:6px;")
         clear_btn.setStyleSheet("background:#e74c3c;color:white;border-radius:6px;")
 
         self.gamma_slider = QSlider(Qt.Horizontal)
@@ -87,6 +89,7 @@ class CarDetectionApp(QWidget):
 
         load_img_btn.clicked.connect(self.load_image)
         load_video_btn.clicked.connect(self.load_video)
+        open_cam_btn.clicked.connect(self.open_camera)
         enhance_btn.clicked.connect(self.apply_enhancement)
         detect_btn.clicked.connect(self.detect_car)
         clear_btn.clicked.connect(self.clear_all)
@@ -94,6 +97,7 @@ class CarDetectionApp(QWidget):
         layout = QVBoxLayout()
         layout.addWidget(load_img_btn)
         layout.addWidget(load_video_btn)
+        layout.addWidget(open_cam_btn)
         layout.addWidget(detect_btn)
         layout.addWidget(enhance_btn)
         layout.addWidget(QLabel("Gamma"))
@@ -124,8 +128,13 @@ class CarDetectionApp(QWidget):
             return
 
         self.video_player.stop()
+        self.video_player.set_detect(False)
+        self.video_player.set_enhance(False)
 
         self.original_img = cv2.imread(path)
+        if self.original_img is None:
+            return
+
         self.preview_img = cv2.resize(self.original_img, None, fx=0.5, fy=0.5)
         self.enhanced_full_img = None
 
@@ -146,7 +155,14 @@ class CarDetectionApp(QWidget):
         self.preview_img = None
         self.enhanced_full_img = None
 
-        self.video_player.load(path)
+        self.video_player.load_video(path)
+
+    def open_camera(self):
+        self.original_img = None
+        self.preview_img = None
+        self.enhanced_full_img = None
+
+        self.video_player.load_camera(0)
 
     def update_preview(self):
         if self.preview_img is None:
@@ -177,7 +193,6 @@ class CarDetectionApp(QWidget):
         self.worker.finished.connect(self.on_enhanced)
         self.worker.start()
 
-
     def on_enhanced(self, img):
         self.enhanced_full_img = img
         preview = cv2.resize(img, None, fx=0.5, fy=0.5)
@@ -195,22 +210,19 @@ class CarDetectionApp(QWidget):
         detected = detect_car_image(img)
         self.show_image(detected)
 
-
     def clear_all(self):
         self.video_player.stop()
+        self.video_player.set_detect(False)
+        self.video_player.set_enhance(False)
+
         self.image_label.clear()
         self.original_img = None
         self.preview_img = None
         self.enhanced_full_img = None
-        
-        self.video_player.set_detect(False)
-        self.video_player.set_detect(False)
-        self.video_player.set_enhance(False)
 
         self.gamma_slider.setValue(15)
         self.glare_slider.setValue(20)
         self.sharpen_slider.setValue(5)
-
 
     def show_image(self, img):
         img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
