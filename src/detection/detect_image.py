@@ -1,14 +1,13 @@
 from ultralytics import YOLO
-import cv2
+import os
 
-def detect_image(image_path):
-    model = YOLO("models/trained/best.pt")
-    results = model(image_path)
+_MODEL_PATH = "models/pretrained/yolov8n.pt"
 
-    annotated_img = results[0].plot()
-    cv2.imshow("Car Detection", annotated_img)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
+if not os.path.exists(_MODEL_PATH):
+    raise FileNotFoundError(f"Model not found: {_MODEL_PATH}")
 
-if __name__ == "__main__":
-    detect_image("dataset/images/test/img001.jpg")
+_model = YOLO(_MODEL_PATH)
+
+def detect_car_image(img):
+    results = _model(img, verbose=False)
+    return results[0].plot()
