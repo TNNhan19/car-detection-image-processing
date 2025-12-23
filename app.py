@@ -5,8 +5,9 @@ from src.gui.main_gui import CarDetectionApp
 def run_app():
     app = QApplication(sys.argv)
     win = CarDetectionApp()
-    win.show()
+    win.showMaximized()
     sys.exit(app.exec_())
+
 
 if __name__ == "__main__":
     run_app()
