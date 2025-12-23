@@ -33,6 +33,7 @@ class SimpleTracker:
         self.max_age = max_age
         self.next_id = 1
         self.tracks = {}
+        
 
     def update(self, dets_xyxy):
         for tid in list(self.tracks.keys()):
@@ -97,6 +98,10 @@ class VideoPlayer:
         self._paused = False
         self._delay_ms = 16
         self._is_camera = False
+
+        self.roi_events = []
+        self.roi_window_sec = 60
+
 
     def load_video(self, path):
         self._is_camera = False
@@ -211,18 +216,42 @@ class VideoPlayer:
                 label = f"ID {tid}"
             else:
                 cls_id, conf = meta
-                label = f"ID {tid} {CLASS_NAMES.get(cls_id, 'veh')} {conf:.2f}"
+                if isinstance(cls_id, str):
+                    cls_name = cls_id
+                else:
+                    cls_name = CLASS_NAMES.get(cls_id, "veh")
+                label = f"ID {tid} {cls_name} {conf:.2f}"
 
             cv2.putText(frame, label, (x1, max(25, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, fs, (0, 255, 0), th, cv2.LINE_AA)
 
-    def _count_in_rois(self, tracks):
+    def _count_in_rois(self, tracks, det_meta_by_track):
+        now = time.time()
+
         for tid, _, (cx, cy) in tracks:
             for i, roi in enumerate(self.rois):
                 x1, y1, x2, y2 = roi
+
                 if tid in self.counted_ids[i]:
                     continue
+
                 if x1 <= cx <= x2 and y1 <= cy <= y2:
                     self.counted_ids[i].add(tid)
+
+                    cls_name = "unknown"
+                    if tid in det_meta_by_track:
+                        cls_id, _ = det_meta_by_track[tid]
+                        if isinstance(cls_id, str):
+                            cls_name = cls_id
+                        else:
+                            cls_name = CLASS_NAMES.get(cls_id, "unknown")
+
+                    self.roi_events.append({
+                        "time": now,
+                        "roi": i,
+                        "class": cls_name
+                    })
+
+
 
     def update(self):
         if not self.cap or self._paused:
@@ -265,7 +294,7 @@ class VideoPlayer:
                 if best is not None:
                     det_meta_by_track[tid] = (best[4], best[5])
 
-            self._count_in_rois(tracks)
+            self._count_in_rois(tracks, det_meta_by_track)
             self._draw_dets(out, tracks, det_meta_by_track)
 
         self._draw_rois(out)
@@ -276,3 +305,20 @@ class VideoPlayer:
 
     def frame_size(self):
         return self._last_frame_shape
+
+
+    
+    def get_roi_stats(self, roi_index=0, window_sec=30):
+        now = time.time()
+        stats = {}
+
+        for e in self.roi_events:
+            if e["roi"] != roi_index:
+                continue
+            if now - e["time"] > window_sec:
+                continue
+
+            cls = e["class"]
+            stats[cls] = stats.get(cls, 0) + 1
+
+        return stats

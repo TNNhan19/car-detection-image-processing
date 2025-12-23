@@ -1,5 +1,7 @@
 import sys
 import cv2
+import matplotlib.pyplot as plt
+
 from PyQt5.QtWidgets import (
     QApplication, QWidget, QLabel, QPushButton,
     QFileDialog, QVBoxLayout, QHBoxLayout,
@@ -82,6 +84,11 @@ class CarDetectionApp(QWidget):
         # roi
         roi_btn = QPushButton("Enable ROI")
         clear_roi_btn = QPushButton("Clear ROI")
+        
+        chart_btn = QPushButton("Show Vehicle Chart (30s)")
+        chart_btn.setFixedHeight(36)
+        chart_btn.setObjectName("purple")
+        chart_btn.clicked.connect(self.show_vehicle_chart)
 
         clear_btn = QPushButton("Clear All")
 
@@ -179,6 +186,11 @@ class CarDetectionApp(QWidget):
         layout.addWidget(clear_roi_btn)
         layout.addStretch()
         layout.addWidget(clear_btn)
+
+        layout.addWidget(roi_btn)
+        layout.addWidget(clear_roi_btn)
+        layout.addWidget(chart_btn)
+
 
         tool_box.setLayout(layout)
 
@@ -402,6 +414,26 @@ class CarDetectionApp(QWidget):
         fx = int(rx * fw / sw)
         fy = int(ry * fh / sh)
         return fx, fy
+    def show_vehicle_chart(self):
+        stats = self.video_player.get_roi_stats(
+            roi_index=0,
+            window_sec=30
+        )
+
+        if not stats:
+            print("No data to plot")
+            return
+
+        labels = list(stats.keys())
+        values = list(stats.values())
+
+        plt.figure(figsize=(6, 4))
+        plt.bar(labels, values)
+        plt.title("Vehicle Count in ROI")
+        plt.xlabel("Vehicle Type")
+        plt.ylabel("Count")
+        plt.tight_layout()
+        plt.show()
 
 def run_app():
     app = QApplication(sys.argv)
